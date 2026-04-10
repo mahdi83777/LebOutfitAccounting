@@ -1,0 +1,634 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f2eff5;
+    --surface: #faf8fc;
+    --surface2: #e8e3ee;
+    --border: #cfc8d8;
+    --accent: #6b3fa0;
+    --text: #15101e;
+    --muted: #6e6080;
+    --red: #a03040;
+    --green: #2e7d52;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap');
+  body { background: var(--bg); font-family: var(--font); color: var(--text); min-height: 100vh; }
+  .app { display: grid; grid-template-rows: auto 1fr; min-height: 100vh; }
+  .topbar { background: var(--text); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; height: 56px; }
+  .topbar-logo { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .topbar-logo span { color: #c49ef5; }
+  .topbar-sub { font-size: 11px; color: #9a80c0; font-family: var(--mono); letter-spacing: 1px; text-transform: uppercase; }
+  .topbar-date { font-size: 12px; color: #aaa; font-family: var(--mono); }
+  .layout { display: grid; grid-template-columns: 200px 1fr; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 24px 0; display: flex; flex-direction: column; gap: 4px; }
+  .sidebar-section { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; font-family: var(--mono); padding: 16px 20px 6px; }
+  .nav-item { padding: 9px 20px; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--muted); border-left: 3px solid transparent; transition: background 0.12s; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--surface2); color: var(--text); border-left-color: var(--accent); }
+  .nav-icon { width: 16px; height: 16px; flex-shrink: 0; }
+  .main { padding: 28px; overflow-y: auto; }
+  .page-header { margin-bottom: 24px; }
+  .page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .page-desc { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .card-title { font-size: 13px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; font-family: var(--mono); }
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .metric-label { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .metric-value.green { color: var(--green); }
+  .metric-value.red { color: var(--red); }
+  .metric-value.accent { color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.5px; text-transform: uppercase; }
+  .form-input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: var(--mono); font-size: 13px; background: var(--bg); color: var(--text); outline: none; transition: border-color 0.15s; }
+  .form-input:focus { border-color: var(--accent); }
+  .form-select { padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: var(--mono); font-size: 13px; background: var(--bg); color: var(--text); outline: none; cursor: pointer; }
+  .btn { padding: 10px 20px; border-radius: 6px; font-family: var(--font); font-weight: 700; font-size: 13px; cursor: pointer; border: none; transition: opacity 0.15s, transform 0.1s; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface2); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-danger { background: #fdeaea; color: var(--red); border: 1px solid #e8b8b8; }
+  .btn-danger:hover { background: #f8d5d5; }
+  .result-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-top: 14px; }
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 13px; }
+  .result-row:not(:last-child) { border-bottom: 1px solid var(--border); }
+  .result-row .label { color: var(--muted); }
+  .result-row .value { font-family: var(--mono); font-weight: 500; }
+  .result-row.total .label { font-weight: 700; color: var(--text); }
+  .result-row.total .value { font-size: 16px; font-weight: 700; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 12px; font-size: 10px; color: var(--muted); font-family: var(--mono); letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--mono); font-weight: 500; }
+  .badge-green { background: #d8f0e4; color: var(--green); }
+  .badge-red { background: #fde8e8; color: var(--red); }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: 13px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .note { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 8px; }
+  .month-picker { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .month-picker select { font-family: var(--font); padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; font-size: 13px; }
+  .alert { padding: 12px 16px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; }
+  .alert-success { background: #ede0ff; color: var(--accent); border: 1px solid #c8a8f0; }
+  .alert-error { background: #fde8e8; color: var(--red); border: 1px solid #e8b8b8; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .cat-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: #ede0ff; color: var(--accent); font-family: var(--mono); }
+  .size-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: var(--surface2); color: var(--muted); font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div>
+      <div class="topbar-logo">Leb<span>Outfit</span> <span style="color:#9a80c0;font-weight:400">Accounting</span></div>
+      <div class="topbar-sub">Retail Fashion Management</div>
+    </div>
+    <div class="topbar-date" id="topbar-date"></div>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sidebar-section">Overview</div>
+      <div class="nav-item active" onclick="navigate('dashboard', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor" opacity="0.7"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor" opacity="0.7"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor" opacity="0.7"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" opacity="0.4"/></svg>
+        Dashboard
+      </div>
+
+      <div class="sidebar-section">Calculators</div>
+      <div class="nav-item" onclick="navigate('cost-calc', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M5 8h6M8 5v6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Cost Calculator
+      </div>
+
+      <div class="sidebar-section">Business</div>
+      <div class="nav-item" onclick="navigate('orders', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 2h12v12a1 1 0 01-1 1H3a1 1 0 01-1-1V2Z" stroke="currentColor" stroke-width="1.2"/><path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Sales
+      </div>
+      <div class="nav-item" onclick="navigate('expenses', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="14" height="9" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M1 7h14" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="10" r="1" fill="currentColor" opacity="0.6"/></svg>
+        Expenses
+      </div>
+      <div class="nav-item" onclick="navigate('customers', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Customers
+      </div>
+      <div class="nav-item" onclick="navigate('profit', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 12l4-4 3 3 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Monthly P&L
+      </div>
+    </div>
+
+    <div class="main">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div class="page-title">Dashboard</div>
+          <div class="page-desc">LebOutfit retail overview</div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric"><div class="metric-label">Total Sales</div><div class="metric-value" id="dm-orders">0</div></div>
+          <div class="metric"><div class="metric-label">Revenue</div><div class="metric-value green" id="dm-revenue">$0.00</div></div>
+          <div class="metric"><div class="metric-label">Total Expenses</div><div class="metric-value red" id="dm-expenses">$0.00</div></div>
+          <div class="metric"><div class="metric-label">Net Profit</div><div class="metric-value accent" id="dm-profit">$0.00</div></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">Recent Sales</div>
+            <div id="dash-orders"><div class="empty-state">No sales yet.</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Customers</div>
+            <div style="font-size:40px;font-weight:700;padding:12px 0;color:var(--accent)" id="dm-customers">0</div>
+            <div class="note">Registered in system</div>
+            <hr class="divider">
+            <div class="card-title">Recent Expenses</div>
+            <div id="dash-expenses"><div class="empty-state" style="padding:16px">No expenses logged.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COST CALCULATOR -->
+      <div class="page" id="page-cost-calc">
+        <div class="page-header">
+          <div class="page-title">Cost Calculator</div>
+          <div class="page-desc">Calculate garment landed cost including $15/kg weight expense</div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">Item Details</div>
+            <div class="form-row single">
+              <div class="form-group">
+                <label class="form-label">Purchase Price ($)</label>
+                <input class="form-input" type="number" id="cc-price" placeholder="0.00" min="0" step="0.01" oninput="calcCost()">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Weight per item (kg)</label>
+                <input class="form-input" type="number" id="cc-weight" placeholder="0.00" min="0" step="0.01" oninput="calcCost()">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Quantity</label>
+                <input class="form-input" type="number" id="cc-qty" placeholder="1" min="1" value="1" oninput="calcCost()">
+              </div>
+            </div>
+            <div class="form-row single">
+              <div class="form-group">
+                <label class="form-label">Target Margin (%)</label>
+                <input class="form-input" type="number" id="cc-margin" placeholder="40" min="0" step="1" value="40" oninput="calcCost()">
+              </div>
+            </div>
+            <div class="note">Weight cost: $15.00 / kg applied per item</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Cost Breakdown</div>
+            <div class="result-box">
+              <div class="result-row"><span class="label">Purchase price / item</span><span class="value" id="cc-r-purchase">—</span></div>
+              <div class="result-row"><span class="label">Weight cost / item ($15×kg)</span><span class="value" id="cc-r-weightcost">—</span></div>
+              <div class="result-row"><span class="label">Landed cost / item</span><span class="value" id="cc-r-unitcost">—</span></div>
+              <div class="result-row"><span class="label">Total landed cost (all qty)</span><span class="value" id="cc-r-totalcost">—</span></div>
+              <div class="result-row total"><span class="label">Suggested sale price</span><span class="value" id="cc-r-saleprice">—</span></div>
+            </div>
+            <div class="note" style="margin-top:10px" id="cc-margin-note"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SALES -->
+      <div class="page" id="page-orders">
+        <div class="page-header">
+          <div class="page-title">Sales</div>
+          <div class="page-desc">Record clothing & outfit sales</div>
+        </div>
+        <div id="order-alert" style="display:none"></div>
+        <div class="card">
+          <div class="card-title">Add Sale</div>
+          <div class="form-row three">
+            <div class="form-group">
+              <label class="form-label">Sale #</label>
+              <input class="form-input" id="o-num" placeholder="e.g. LO-001">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Customer</label>
+              <select class="form-select" id="o-customer"><option value="">Walk-in / none</option></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Date</label>
+              <input class="form-input" type="date" id="o-date">
+            </div>
+          </div>
+          <div class="form-row three">
+            <div class="form-group">
+              <label class="form-label">Item / Description</label>
+              <input class="form-input" id="o-item" placeholder="e.g. Blue Linen Dress">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select class="form-select" id="o-cat">
+                <option>Tops</option>
+                <option>Bottoms</option>
+                <option>Dresses</option>
+                <option>Outerwear</option>
+                <option>Accessories</option>
+                <option>Footwear</option>
+                <option>Sets / Suits</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Size</label>
+              <select class="form-select" id="o-size">
+                <option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option><option>One Size</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row three">
+            <div class="form-group">
+              <label class="form-label">COGS ($)</label>
+              <input class="form-input" type="number" id="o-cost" placeholder="0.00" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Sale Price ($)</label>
+              <input class="form-input" type="number" id="o-price" placeholder="0.00" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Weight (kg)</label>
+              <input class="form-input" type="number" id="o-weight" placeholder="0.00" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="form-row single">
+            <div class="form-group">
+              <label class="form-label">Notes</label>
+              <input class="form-input" id="o-notes" placeholder="Optional...">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="addOrder()">Add Sale</button>
+        </div>
+        <div class="card">
+          <div class="card-title">All Sales</div>
+          <div id="orders-table"><div class="empty-state">No sales yet.</div></div>
+        </div>
+      </div>
+
+      <!-- EXPENSES -->
+      <div class="page" id="page-expenses">
+        <div class="page-header">
+          <div class="page-title">Expenses</div>
+          <div class="page-desc">Log all business expenses</div>
+        </div>
+        <div id="exp-alert" style="display:none"></div>
+        <div class="card">
+          <div class="card-title">Add Expense</div>
+          <div class="form-row three">
+            <div class="form-group">
+              <label class="form-label">Date</label>
+              <input class="form-input" type="date" id="e-date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <select class="form-select" id="e-cat">
+                <option value="Stock">Stock / COGS</option>
+                <option value="Weight">Weight cost ($15/kg)</option>
+                <option value="Rent">Rent</option>
+                <option value="Utilities">Utilities</option>
+                <option value="Staff">Staff / Wages</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Packaging">Packaging</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Amount ($)</label>
+              <input class="form-input" type="number" id="e-amount" placeholder="0.00" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="form-row single">
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <input class="form-input" id="e-desc" placeholder="What was this expense for?">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="addExpense()">Log Expense</button>
+        </div>
+        <div class="card">
+          <div class="card-title">All Expenses</div>
+          <div id="expenses-table"><div class="empty-state">No expenses yet.</div></div>
+        </div>
+      </div>
+
+      <!-- CUSTOMERS -->
+      <div class="page" id="page-customers">
+        <div class="page-header">
+          <div class="page-title">Customers</div>
+          <div class="page-desc">Customer directory</div>
+        </div>
+        <div id="cust-alert" style="display:none"></div>
+        <div class="card">
+          <div class="card-title">Add Customer</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input class="form-input" id="c-name" placeholder="e.g. Lara Haddad">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input class="form-input" id="c-phone" placeholder="+961 ...">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input class="form-input" id="c-email" placeholder="customer@email.com">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Address / Area</label>
+              <input class="form-input" id="c-address" placeholder="Beirut, Hamra...">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="addCustomer()">Add Customer</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Directory</div>
+          <div id="customers-table"><div class="empty-state">No customers yet.</div></div>
+        </div>
+      </div>
+
+      <!-- P&L -->
+      <div class="page" id="page-profit">
+        <div class="page-header">
+          <div class="page-title">Monthly P&L Report</div>
+          <div class="page-desc">Profit and loss — revenue vs all expenses</div>
+        </div>
+        <div class="month-picker">
+          <span style="font-size:13px;color:var(--muted);font-family:var(--mono)">Period:</span>
+          <select id="pl-month" onchange="renderPL()">
+            <option value="all">All Time</option>
+            <option value="2025-01">Jan 2025</option><option value="2025-02">Feb 2025</option>
+            <option value="2025-03">Mar 2025</option><option value="2025-04">Apr 2025</option>
+            <option value="2025-05">May 2025</option><option value="2025-06">Jun 2025</option>
+            <option value="2025-07">Jul 2025</option><option value="2025-08">Aug 2025</option>
+            <option value="2025-09">Sep 2025</option><option value="2025-10">Oct 2025</option>
+            <option value="2025-11">Nov 2025</option><option value="2025-12">Dec 2025</option>
+            <option value="2026-01">Jan 2026</option><option value="2026-02">Feb 2026</option>
+            <option value="2026-03">Mar 2026</option><option value="2026-04">Apr 2026</option>
+          </select>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric"><div class="metric-label">Sales</div><div class="metric-value" id="pl-orders">0</div></div>
+          <div class="metric"><div class="metric-label">Revenue</div><div class="metric-value green" id="pl-rev">$0.00</div></div>
+          <div class="metric"><div class="metric-label">All Expenses</div><div class="metric-value red" id="pl-costs">$0.00</div></div>
+          <div class="metric"><div class="metric-label">Net Profit</div><div class="metric-value accent" id="pl-profit">$0.00</div></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">P&L Summary</div>
+            <div id="pl-summary"><div class="empty-state">No data for period.</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Expenses by Category</div>
+            <div id="pl-exp-breakdown"><div class="empty-state">No expenses for period.</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Sales Detail</div>
+          <div id="pl-table"><div class="empty-state">No sales for period.</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const KEY_C='lo_customers', KEY_O='lo_orders', KEY_E='lo_expenses';
+  let customers=JSON.parse(localStorage.getItem(KEY_C)||'[]');
+  let orders=JSON.parse(localStorage.getItem(KEY_O)||'[]');
+  let expenses=JSON.parse(localStorage.getItem(KEY_E)||'[]');
+  function save(){localStorage.setItem(KEY_C,JSON.stringify(customers));localStorage.setItem(KEY_O,JSON.stringify(orders));localStorage.setItem(KEY_E,JSON.stringify(expenses));}
+  function fmt(n){return '$'+(+n).toFixed(2);}
+  document.getElementById('topbar-date').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+
+  function navigate(page,el){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.getElementById('page-'+page).classList.add('active');
+    el.classList.add('active');
+    if(page==='dashboard')renderDashboard();
+    if(page==='orders')populateCustomerSelect();
+    if(page==='profit')renderPL();
+  }
+
+  function calcCost(){
+    const price=parseFloat(document.getElementById('cc-price').value)||0;
+    const weight=parseFloat(document.getElementById('cc-weight').value)||0;
+    const qty=parseInt(document.getElementById('cc-qty').value)||1;
+    const margin=parseFloat(document.getElementById('cc-margin').value)||0;
+    const wc=weight*15;
+    const unit=price+wc;
+    const total=unit*qty;
+    const sale=margin<100?unit/(1-margin/100):0;
+    document.getElementById('cc-r-purchase').textContent=fmt(price);
+    document.getElementById('cc-r-weightcost').textContent=fmt(wc);
+    document.getElementById('cc-r-unitcost').textContent=fmt(unit);
+    document.getElementById('cc-r-totalcost').textContent=fmt(total);
+    document.getElementById('cc-r-saleprice').textContent=margin<100?fmt(sale):'—';
+    document.getElementById('cc-margin-note').textContent=margin<100?'Profit at '+margin+'% margin: '+fmt(sale-unit)+' / item':'';
+  }
+
+  function showAlert(id,msg,type){
+    const el=document.getElementById(id);
+    el.className='alert alert-'+type;el.textContent=msg;el.style.display='block';
+    setTimeout(()=>el.style.display='none',3000);
+  }
+
+  function addCustomer(){
+    const name=document.getElementById('c-name').value.trim();
+    if(!name){showAlert('cust-alert','Name is required.','error');return;}
+    customers.push({id:Date.now().toString(),name,phone:document.getElementById('c-phone').value.trim(),email:document.getElementById('c-email').value.trim(),address:document.getElementById('c-address').value.trim(),created:new Date().toISOString().split('T')[0]});
+    save();['c-name','c-phone','c-email','c-address'].forEach(id=>document.getElementById(id).value='');
+    renderCustomers();showAlert('cust-alert','Customer added.','success');
+  }
+
+  function deleteCustomer(id){
+    if(!confirm('Delete customer?'))return;
+    customers=customers.filter(c=>c.id!==id);save();renderCustomers();
+  }
+
+  function renderCustomers(){
+    const el=document.getElementById('customers-table');
+    if(!customers.length){el.innerHTML='<div class="empty-state">No customers yet.</div>';return;}
+    el.innerHTML=`<table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Area</th><th>Since</th><th></th></tr></thead><tbody>${customers.map(c=>`<tr><td><b>${c.name}</b></td><td style="font-family:var(--mono);color:var(--muted)">${c.phone||'—'}</td><td style="font-family:var(--mono);color:var(--muted)">${c.email||'—'}</td><td style="color:var(--muted)">${c.address||'—'}</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${c.created}</td><td><button class="btn btn-ghost btn-sm btn-danger" onclick="deleteCustomer('${c.id}')">Del</button></td></tr>`).join('')}</tbody></table>`;
+  }
+
+  function populateCustomerSelect(){
+    const sel=document.getElementById('o-customer');
+    sel.innerHTML='<option value="">Walk-in / none</option>'+customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  }
+
+  function addOrder(){
+    const num=document.getElementById('o-num').value.trim();
+    const date=document.getElementById('o-date').value;
+    if(!num||!date){showAlert('order-alert','Sale number and date required.','error');return;}
+    const custId=document.getElementById('o-customer').value;
+    const cust=customers.find(c=>c.id===custId);
+    const cost=parseFloat(document.getElementById('o-cost').value)||0;
+    const price=parseFloat(document.getElementById('o-price').value)||0;
+    const weight=parseFloat(document.getElementById('o-weight').value)||0;
+    const wc=weight*15;
+    const totalCost=cost+wc;
+    const profit=price-totalCost;
+    orders.push({id:Date.now().toString(),num,date,customerId:custId,customerName:cust?cust.name:'Walk-in',item:document.getElementById('o-item').value.trim(),category:document.getElementById('o-cat').value,size:document.getElementById('o-size').value,cost,price,weight,weightCost:wc,totalCost,profit,notes:document.getElementById('o-notes').value.trim()});
+    save();
+    ['o-num','o-cost','o-price','o-weight','o-notes','o-item'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('o-customer').value='';
+    renderOrders();showAlert('order-alert','Sale added.','success');
+  }
+
+  function deleteOrder(id){
+    if(!confirm('Delete this sale?'))return;
+    orders=orders.filter(o=>o.id!==id);save();renderOrders();
+  }
+
+  function renderOrders(){
+    const el=document.getElementById('orders-table');
+    if(!orders.length){el.innerHTML='<div class="empty-state">No sales yet.</div>';return;}
+    const sorted=[...orders].sort((a,b)=>b.date.localeCompare(a.date));
+    el.innerHTML=`<table><thead><tr><th>Sale #</th><th>Date</th><th>Customer</th><th>Item</th><th>Cat</th><th>Size</th><th>Price</th><th>COGS</th><th>Wt Cost</th><th>Profit</th><th></th></tr></thead><tbody>${sorted.map(o=>`<tr>
+      <td><b style="font-family:var(--mono)">${o.num}</b></td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${o.date}</td>
+      <td>${o.customerName}</td>
+      <td style="color:var(--muted)">${o.item||'—'}</td>
+      <td><span class="cat-tag">${o.category||'—'}</span></td>
+      <td><span class="size-tag">${o.size||'—'}</span></td>
+      <td style="font-family:var(--mono)">${fmt(o.price)}</td>
+      <td style="font-family:var(--mono);color:var(--muted)">${fmt(o.cost)}</td>
+      <td style="font-family:var(--mono);color:var(--muted)">${fmt(o.weightCost)}</td>
+      <td style="font-family:var(--mono);font-weight:500;color:${o.profit>=0?'var(--green)':'var(--red)'}">${fmt(o.profit)}</td>
+      <td><button class="btn btn-ghost btn-sm btn-danger" onclick="deleteOrder('${o.id}')">Del</button></td>
+    </tr>`).join('')}</tbody></table>`;
+  }
+
+  function addExpense(){
+    const date=document.getElementById('e-date').value;
+    const amount=parseFloat(document.getElementById('e-amount').value)||0;
+    if(!date||!amount){showAlert('exp-alert','Date and amount required.','error');return;}
+    expenses.push({id:Date.now().toString(),date,category:document.getElementById('e-cat').value,amount,desc:document.getElementById('e-desc').value.trim()});
+    save();['e-amount','e-desc'].forEach(id=>document.getElementById(id).value='');
+    renderExpenses();showAlert('exp-alert','Expense logged.','success');
+  }
+
+  function deleteExpense(id){
+    if(!confirm('Delete expense?'))return;
+    expenses=expenses.filter(e=>e.id!==id);save();renderExpenses();
+  }
+
+  function renderExpenses(){
+    const el=document.getElementById('expenses-table');
+    if(!expenses.length){el.innerHTML='<div class="empty-state">No expenses yet.</div>';return;}
+    const sorted=[...expenses].sort((a,b)=>b.date.localeCompare(a.date));
+    el.innerHTML=`<table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th></th></tr></thead><tbody>${sorted.map(e=>`<tr>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${e.date}</td>
+      <td><span class="cat-tag">${e.category}</span></td>
+      <td style="color:var(--muted)">${e.desc||'—'}</td>
+      <td style="font-family:var(--mono);color:var(--red)">${fmt(e.amount)}</td>
+      <td><button class="btn btn-ghost btn-sm btn-danger" onclick="deleteExpense('${e.id}')">Del</button></td>
+    </tr>`).join('')}</tbody></table>`;
+  }
+
+  function renderDashboard(){
+    const rev=orders.reduce((a,o)=>a+o.price,0);
+    const allExp=expenses.reduce((a,e)=>a+e.amount,0);
+    const profit=rev-allExp;
+    document.getElementById('dm-orders').textContent=orders.length;
+    document.getElementById('dm-revenue').textContent=fmt(rev);
+    document.getElementById('dm-expenses').textContent=fmt(allExp);
+    document.getElementById('dm-profit').textContent=fmt(profit);
+    document.getElementById('dm-profit').className='metric-value '+(profit>=0?'green':'red');
+    document.getElementById('dm-customers').textContent=customers.length;
+    const oel=document.getElementById('dash-orders');
+    if(!orders.length){oel.innerHTML='<div class="empty-state">No sales yet.</div>';}
+    else{
+      const rec=[...orders].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+      oel.innerHTML=`<table><thead><tr><th>Sale #</th><th>Item</th><th>Profit</th></tr></thead><tbody>${rec.map(o=>`<tr><td style="font-family:var(--mono)">${o.num}</td><td>${o.item||o.customerName}</td><td style="font-family:var(--mono);color:${o.profit>=0?'var(--green)':'var(--red)'}">${fmt(o.profit)}</td></tr>`).join('')}</tbody></table>`;
+    }
+    const eel=document.getElementById('dash-expenses');
+    if(!expenses.length){eel.innerHTML='<div class="empty-state" style="padding:16px">No expenses logged.</div>';}
+    else{
+      const rec=[...expenses].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+      eel.innerHTML=`<table><thead><tr><th>Category</th><th>Amount</th></tr></thead><tbody>${rec.map(e=>`<tr><td><span class="cat-tag">${e.category}</span></td><td style="font-family:var(--mono);color:var(--red)">${fmt(e.amount)}</td></tr>`).join('')}</tbody></table>`;
+    }
+  }
+
+  function renderPL(){
+    const month=document.getElementById('pl-month').value;
+    const fo=month==='all'?orders:orders.filter(o=>o.date.startsWith(month));
+    const fe=month==='all'?expenses:expenses.filter(e=>e.date.startsWith(month));
+    const rev=fo.reduce((a,o)=>a+o.price,0);
+    const allExp=fe.reduce((a,e)=>a+e.amount,0);
+    const profit=rev-allExp;
+    const margin=rev>0?((profit/rev)*100).toFixed(1):'0.0';
+    document.getElementById('pl-orders').textContent=fo.length;
+    document.getElementById('pl-rev').textContent=fmt(rev);
+    document.getElementById('pl-costs').textContent=fmt(allExp);
+    document.getElementById('pl-profit').textContent=fmt(profit);
+    document.getElementById('pl-profit').className='metric-value '+(profit>=0?'green':'red');
+    const sumEl=document.getElementById('pl-summary');
+    if(!fo.length&&!fe.length){sumEl.innerHTML='<div class="empty-state">No data.</div>';}
+    else{
+      sumEl.innerHTML=`<div class="result-box">
+        <div class="result-row"><span class="label">Total revenue</span><span class="value" style="color:var(--green)">${fmt(rev)}</span></div>
+        <div class="result-row"><span class="label">Total expenses</span><span class="value" style="color:var(--red)">${fmt(allExp)}</span></div>
+        <div class="result-row total"><span class="label">Net profit / loss</span><span class="value" style="color:${profit>=0?'var(--green)':'var(--red)'}">${fmt(profit)}</span></div>
+        <div class="result-row"><span class="label">Profit margin</span><span class="value">${margin}%</span></div>
+      </div>`;
+    }
+    const expEl=document.getElementById('pl-exp-breakdown');
+    if(!fe.length){expEl.innerHTML='<div class="empty-state">No expenses.</div>';}
+    else{
+      const cats={};fe.forEach(e=>{cats[e.category]=(cats[e.category]||0)+e.amount;});
+      expEl.innerHTML=`<div class="result-box">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>`<div class="result-row"><span class="label"><span class="cat-tag">${cat}</span></span><span class="value" style="color:var(--red)">${fmt(amt)}</span></div>`).join('')}</div>`;
+    }
+    const tblEl=document.getElementById('pl-table');
+    if(!fo.length){tblEl.innerHTML='<div class="empty-state">No sales for period.</div>';}
+    else{
+      const sorted=[...fo].sort((a,b)=>b.date.localeCompare(a.date));
+      tblEl.innerHTML=`<table><thead><tr><th>Sale #</th><th>Date</th><th>Item</th><th>Cat</th><th>Size</th><th>Revenue</th><th>COGS</th><th>Wt Cost</th><th>Profit</th></tr></thead><tbody>${sorted.map(o=>`<tr>
+        <td style="font-family:var(--mono)">${o.num}</td>
+        <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${o.date}</td>
+        <td style="color:var(--muted)">${o.item||'—'}</td>
+        <td><span class="cat-tag">${o.category||'—'}</span></td>
+        <td><span class="size-tag">${o.size||'—'}</span></td>
+        <td style="font-family:var(--mono)">${fmt(o.price)}</td>
+        <td style="font-family:var(--mono);color:var(--muted)">${fmt(o.cost)}</td>
+        <td style="font-family:var(--mono);color:var(--muted)">${fmt(o.weightCost)}</td>
+        <td style="font-family:var(--mono);font-weight:500;color:${o.profit>=0?'var(--green)':'var(--red)'}">${fmt(o.profit)}</td>
+      </tr>`).join('')}</tbody></table>`;
+    }
+  }
+
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('o-date').value=today;
+  document.getElementById('e-date').value=today;
+  renderCustomers();renderOrders();renderExpenses();renderDashboard();
+</script>
+</body>
+</html>
